@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ECEDE8">
-<title>Class website</title>
+<title>BeFit: solution demo</title>
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,26 +13,87 @@
 </head>
 <body>
 <div class="stage">
-  <aside class="intro">
-    <h1>Class website</h1>
-    <p class="lede">A gym accountability app for friends. Take a photo at the gym, two friends check it, and the day counts. Whoever goes the most days this season wins the stake.</p>
-    <ul class="try">
-      <li><b>Today</b><span>Post today's proof. On a laptop, use the sample photo.</span></li>
-      <li><b>Review</b><span>Approve your friends' gym photos, or mark one as not a gym.</span></li>
-      <li><b>Board</b><span>The season ranking, the stake and the group streak.</span></li>
-      <li><b>Chat</b><span>Talk with each friend group.</span></li>
-    </ul>
-    <p class="note">This is a demo. The friends are simulated, and everything stays in this browser.</p>
+  <aside class="guide" aria-label="Presentation guide">
+    <h1>BeFit</h1>
+    <p class="lede">A gym accountability app for friends. Take a photo at the gym, two friends check it, and the day counts.</p>
+
+    <section>
+      <h2>Walk through the app</h2>
+      <p class="note">Click a step to show it on the phone, or tap through the phone yourself.</p>
+      <ol class="steps" id="steps"></ol>
+    </section>
+
+    <section>
+      <h2>The customer problem</h2>
+      <dl class="facts">
+        <dt>Who</dt><dd>Teens and young adults, in high school or college, who want to get in shape but do not go to the gym regularly. Many are beginners.</dd>
+        <dt>Problem</dt><dd>They start going, then quit after a few weeks. Going alone is easy to put off, and nobody notices when they skip.</dd>
+        <dt>Why solve it</dt><dd>Skipping wastes gym memberships and progress, and regular exercise helps health, mood and energy. Most workout apps plan workouts; they do not help people show up.</dd>
+      </dl>
+    </section>
+
+    <section>
+      <h2>Key features</h2>
+      <div class="feature">
+        <h3>Photo proof, checked by friends</h3>
+        <dl class="facts">
+          <dt>What</dt><dd>Proves that you went to the gym.</dd>
+          <dt>How</dt><dd>You take a photo at the gym. Two friends must approve it before the day counts. No AI is needed, because your friends know where you are.</dd>
+          <dt>Why</dt><dd>You cannot fake a gym day, so the points and the wins mean something.</dd>
+        </dl>
+      </div>
+      <div class="feature">
+        <h3>Points and streaks</h3>
+        <dl class="facts">
+          <dt>What</dt><dd>Rewards every gym day and every day in a row.</dd>
+          <dt>How</dt><dd>Each approved day gives 10 points plus 2 for each day in your streak. Your week fills up like plates on a barbell.</dd>
+          <dt>Why</dt><dd>It gives a reason to go again tomorrow, not only today.</dd>
+        </dl>
+      </div>
+      <div class="feature">
+        <h3>Season challenge with a stake</h3>
+        <dl class="facts">
+          <dt>What</dt><dd>A friendly competition inside each friend group.</dd>
+          <dt>How</dt><dd>Whoever goes the most days in the one-year season wins. The group picks the stake, for example the loser buys Chipotle.</dd>
+          <dt>Why</dt><dd>Something real to win or lose keeps people going after the first few weeks.</dd>
+        </dl>
+      </div>
+      <div class="feature">
+        <h3>Friend groups, group streaks and chat</h3>
+        <dl class="facts">
+          <dt>What</dt><dd>The social side of the app.</dd>
+          <dt>How</dt><dd>You can be in several groups. A group streak grows only on days when everyone goes. Each group has a chat, and check-ins show up there.</dd>
+          <dt>Why</dt><dd>People are less likely to quit when friends count on them.</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section>
+      <h2>How BeFit solves the problem</h2>
+      <p>People quit because nothing holds them to it. BeFit makes friends part of every gym day: they check your proof, see your streak and compete with you. Skipping costs you points, your streak and maybe a Chipotle bill. Going earns you something your friends can see.</p>
+    </section>
+
+    <section>
+      <h2>What we still need to test</h2>
+      <ul class="tests">
+        <li>Will friends check each other's photos every day, or will it feel like a chore?</li>
+        <li>Do stakes like Chipotle or $5 motivate people, or make them uncomfortable?</li>
+        <li>Would customers pay for BeFit, for example $2 for the app, or a free trial and then a subscription?</li>
+        <li>Do people keep using it once they already go to the gym regularly?</li>
+      </ul>
+    </section>
+
+    <p class="note">This is a demo. The friends are simulated, and everything stays in this browser. Reset demo is at the bottom of the Board.</p>
   </aside>
 
   <div class="phone">
     <div class="app" id="app">
       <header class="top">
-        <div class="logo">Class website</div>
-        <div class="pts"><b id="pts">0</b><span>pts</span></div>
+        <div class="logo">BeFit</div>
+        <div class="pts" id="ptsBox"><b id="pts">0</b><span>pts</span></div>
       </header>
       <main id="view"></main>
-      <nav class="tabs" aria-label="Sections">
+      <nav class="tabs" id="tabs" aria-label="Sections">
         <button data-tab="home">Today</button>
         <button data-tab="review">Review<b id="reviewCount" class="count" hidden></b></button>
         <button data-tab="board">Board</button>

@@ -1,8 +1,8 @@
 'use strict';
 
-// Class website: a gym accountability demo. Everything stays in this browser, and the friends are simulated.
+// BeFit: a gym accountability demo. Everything stays in this browser, and the friends are simulated.
 
-const KEY = 'class-website-demo-v1';
+const KEY = 'befit-demo-v1';
 const NEED = 2; // friend approvals needed before a gym day counts
 const PLATES = ['#D42A2A', '#2354C6', '#F2BF1A', '#2C9A4C', '#D42A2A', '#2354C6', '#F2BF1A'];
 const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'];
@@ -48,10 +48,8 @@ function ago(t) {
   return h < 24 ? `${h} hr ago` : `${Math.round(h / 24)} days ago`;
 }
 function liveStreak(p) { return p.last === today() || p.last === daysAgo(1) ? p.streak : 0; }
-function weekDays() {
-  const d = new Date();
-  d.setDate(d.getDate() - (d.getDay() + 6) % 7); // back to Monday
-  return Array.from({ length: 7 }, (_, i) => { const x = new Date(d); x.setDate(d.getDate() + i); return iso(x); });
+function weekDays() { // the last 7 days, oldest first
+  return Array.from({ length: 7 }, (_, i) => daysAgo(6 - i));
 }
 function seasonEnd() { // a one-year season that started two months ago
   const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 2); d.setFullYear(d.getFullYear() + 1); d.setDate(0);
@@ -110,7 +108,7 @@ function seed() {
   const now = Date.now();
   return {
     seededOn: today(),
-    tab: 'home',
+    tab: 'welcome',
     group: 'crew',
     goal: 5,
     myDays: [daysAgo(1), daysAgo(2), daysAgo(4), daysAgo(6)],
@@ -123,8 +121,8 @@ function seed() {
       leo: { days: 20, points: 248, streak: 0, last: daysAgo(2) },
     },
     groups: {
-      crew: { name: 'Gym Crew', members: ['me', 'maya', 'jordan', 'sam'], stake: STAKES[0], streak: 3 },
-      home: { name: 'Roommates', members: ['me', 'priya', 'leo'], stake: STAKES[1], streak: 0 },
+      crew: { name: 'Gym Crew', members: ['me', 'maya', 'jordan', 'sam'], stake: STAKES[0], streak: 3, invitedBy: 'Maya', joined: true },
+      home: { name: 'Roommates', members: ['me', 'priya', 'leo'], stake: STAKES[1], streak: 0, invitedBy: 'Priya', joined: true },
     },
     posts: [
       { id: 'p1', by: 'sam', at: now - 35 * 60e3, where: 'Campus Rec', photo: ['treadmill', 250], yes: ['maya'], no: [], status: 'pending' },
@@ -194,9 +192,9 @@ function vote(id, ok) {
   save(); render();
 }
 
-function sendPost() {
+function sendPost(fallback = 'the gym') {
   if (!draft) return;
-  const where = ($('#where')?.value || '').trim() || 'the gym';
+  const where = ($('#where')?.value || '').trim() || fallback;
   S.posts.unshift({ id: 'p' + Date.now(), by: 'me', at: Date.now(), where, img: draft, reviewers: ['maya', 'sam'], yes: [], no: [], status: 'pending' });
   draft = null;
   toast(save() ? 'Sent to friends. Maya and Sam will check it.' : 'Sent to friends. The photo is too big to keep after a reload.');
@@ -237,8 +235,11 @@ function toast(msg) {
 
 // ---------- views ----------
 const avatar = (id, went) => `<span class="av" style="--c:${PEOPLE[id].c};--i:${PEOPLE[id].i}" aria-hidden="true">${PEOPLE[id].name[0]}${went ? '<i>✓</i>' : ''}</span>`;
-const forMe = () => S.posts.filter(p => p.by !== 'me' && p.status === 'pending' && !p.yes.includes('me') && !p.no.includes('me'));
-const groupTabs = () => `<div class="seg">${Object.entries(S.groups).map(([id, g]) => `<button data-group="${id}" aria-pressed="${id === S.group}">${esc(g.name)}</button>`).join('')}</div>`;
+const joined = () => Object.entries(S.groups).filter(([, g]) => g.joined);
+const friends = () => new Set(joined().flatMap(([, g]) => g.members));
+const forMe = () => S.posts.filter(p => p.by !== 'me' && friends().has(p.by) && p.status === 'pending' && !p.yes.includes('me') && !p.no.includes('me'));
+const myToday = () => S.posts.find(p => p.by === 'me' && iso(new Date(p.at)) === today() && p.status !== 'rejected');
+const groupTabs = () => `<div class="seg">${joined().map(([id, g]) => `<button data-group="${id}" aria-pressed="${id === S.group}">${esc(g.name)}</button>`).join('')}</div>`;
 const photoOf = p => p.img || svgPhoto(...p.photo);
 
 function barbell(count, goal, animate) {
@@ -266,13 +267,13 @@ function myProof(p) {
 }
 
 function viewHome() {
-  const me = S.people.me, t = today();
+  const me = S.people.me;
   const loaded = weekDays().filter(d => S.myDays.includes(d));
   const left = Math.max(0, S.goal - loaded.length);
   const animate = fresh; fresh = false;
   const g = S.groups[S.group];
   const rank = g.members.map(id => ({ id, ...S.people[id] })).sort((a, b) => b.days - a.days || b.points - a.points).findIndex(r => r.id === 'me') + 1;
-  const mine = S.posts.find(p => p.by === 'me' && iso(new Date(p.at)) === t && p.status !== 'rejected');
+  const mine = myToday();
 
   let proof;
   if (draft) {
@@ -294,10 +295,10 @@ function viewHome() {
   return `
     <section class="week">
       <h1>${left === 0 ? 'Bar loaded' : loaded.length === 0 ? 'Load your first plate' : `${COUNT[left]} plate${left > 1 ? 's' : ''} to go`}</h1>
-      <p>${left === 0 ? `Goal hit: ${loaded.length} gym days this week. Anything more is bonus points.` : `Each gym day your friends approve loads a plate. Your goal is ${S.goal} this week.`}</p>
+      <p>${left === 0 ? `Goal hit: ${loaded.length} gym days in the last 7. Anything more is bonus points.` : `Each gym day your friends approve loads a plate. Your goal is ${S.goal} days in any 7.`}</p>
       ${barbell(loaded.length, S.goal, animate)}
       <div class="loaded">
-        <span>Loaded: <b>${loaded.length ? loaded.map(weekday).join(', ') : 'none yet'}</b></span>
+        <span>Last 7 days: <b>${loaded.length ? loaded.map(weekday).join(', ') : 'none yet'}</b></span>
         <span class="goal">Goal <button data-act="goal-" aria-label="Lower the weekly goal">−</button><b>${S.goal}</b><button data-act="goal+" aria-label="Raise the weekly goal">+</button></span>
       </div>
     </section>
@@ -367,12 +368,89 @@ function viewChat() {
     <form id="chatForm" class="composer"><input id="msg" maxlength="200" autocomplete="off" placeholder="Message ${esc(g.name)}" aria-label="Message ${esc(g.name)}"><button class="btn">Send</button></form>`;
 }
 
-const VIEWS = { home: viewHome, review: viewReview, board: viewBoard, chat: viewChat };
+function viewWelcome() {
+  return `
+    <section class="welcome">
+      ${barbell(3, 5, false)}
+      <h1>Go to the gym. Your friends keep you honest.</h1>
+      <p class="sub">BeFit is for anyone who wants to get in shape but keeps skipping the gym.</p>
+      <ol class="how">
+        <li><span><b>Go</b> and take a photo at the gym.</span></li>
+        <li><span><b>Two friends check it</b> to make sure you really went.</span></li>
+        <li><span><b>The day counts.</b> Most gym days this season wins.</span></li>
+      </ol>
+      <button class="btn big" data-act="getstarted">Get started</button>
+    </section>`;
+}
+
+function viewSetup() {
+  const none = !joined().length;
+  return `
+    <div class="page-head"><h1>Set up your week</h1><p>You can change both of these later.</p></div>
+    <fieldset>
+      <legend>How many days a week will you go?</legend>
+      <div class="pick">${[1, 2, 3, 4, 5, 6, 7].map(n => `<button data-goal="${n}" aria-pressed="${S.goal === n}" aria-label="${n} days a week">${n}</button>`).join('')}</div>
+    </fieldset>
+    <section>
+      <h2 class="section-title">Friend groups</h2>
+      <p class="sub">Friends in your groups check your gym photos and compete with you.</p>
+      <ul class="groups">${Object.entries(S.groups).map(([id, g]) => `
+        <li><span class="avs">${g.members.filter(m => m !== 'me').map(m => avatar(m)).join('')}</span>
+          <span class="gi"><b>${esc(g.name)}</b><span>${g.invitedBy} invited you. ${g.members.length - 1} friends.</span></span>
+          <button class="btn small ${g.joined ? '' : 'line'}" data-join="${id}" aria-pressed="${g.joined}">${g.joined ? 'Joined' : 'Join'}</button></li>`).join('')}
+      </ul>
+      <button class="link" data-act="invite">Invite more friends</button>
+    </section>
+    <button class="btn big" data-act="start" ${none ? 'disabled' : ''}>Start my first week</button>
+    ${none ? '<p class="sub">Join at least one group so friends can check your photos.</p>' : ''}`;
+}
+
+const VIEWS = { welcome: viewWelcome, setup: viewSetup, home: viewHome, review: viewReview, board: viewBoard, chat: viewChat };
+
+// ---------- presentation guide (shown beside the phone on big screens) ----------
+const STEPS = [
+  { key: 'welcome', title: 'Welcome', text: 'A new user sees what BeFit does and taps Get started.', labels: ['Barbell: the app\'s picture of a week of gym days', 'How it works in three steps', 'Get started button'] },
+  { key: 'setup', title: 'Set up', text: 'They pick a weekly goal and join the friend groups that invited them.', labels: ['Weekly goal, 1 to 7 days', 'Friend groups to join', 'Invite more friends'] },
+  { key: 'home', title: 'Today', text: 'The home screen shows the week as a barbell. Each approved gym day loads a plate.', labels: ['Barbell: gym days in the last 7 days against the goal', 'Goal buttons to change the weekly goal', 'Streak, gym days this season and rank in the group', 'Post today\'s proof button'] },
+  { key: 'post', title: 'Post proof', text: 'At the gym, the camera opens. They take a photo and say where they are.', labels: ['Photo from the camera', 'Where are you? field', 'Send to friends button'] },
+  { key: 'check', title: 'Friends check it', text: 'Two friends approve the photo. The day counts, a plate loads and points are added.', labels: ['Approval status for each friend', 'Points: 10 plus 2 per streak day', 'The plate loads on the barbell'] },
+  { key: 'review', title: 'Review friends', text: 'They check their friends\' photos: Approve, or Not a gym.', labels: ['Red count on the tab: photos waiting', 'Friend\'s photo, place and time', 'Approve and Not a gym buttons'] },
+  { key: 'board', title: 'Board', text: 'Each group has a season. Whoever goes the most days wins the stake.', labels: ['Season end date and days left', 'Stake, for example the loser buys Chipotle', 'Group streak: checks show who went today', 'Ranking by gym days'] },
+  { key: 'chat', title: 'Chat', text: 'Each group has a chat. Check-ins show up there on their own.', labels: ['Group switcher', 'Check-in messages', 'Message box'] },
+];
+const MARKS = ['#D42A2A', '#2354C6', '#F2BF1A', '#2C9A4C'];
+
+function currentStep() {
+  if (S.tab !== 'home') return S.tab;
+  return draft ? 'post' : myToday() ? 'check' : 'home';
+}
+function renderGuide() {
+  const cur = currentStep();
+  $('#steps').innerHTML = STEPS.map((s, i) => `
+    <li class="${s.key === cur ? 'on' : ''}">
+      <button data-step="${s.key}" ${s.key === cur ? 'aria-current="step"' : ''}><span class="n">${i + 1}</span><span><b>${s.title}</b><span class="t">${s.text}</span></span></button>
+      ${s.key === cur ? `<ul class="labels">${s.labels.map((l, j) => `<li style="--c:${MARKS[j % 4]}">${esc(l)}</li>`).join('')}</ul>` : ''}
+    </li>`).join('');
+}
+function goStep(key) {
+  if (key === 'home') { S.tab = 'home'; draft = null; }
+  else if (key === 'post') { S.tab = 'home'; if (!myToday() && !draft) draft = svgPhoto('rack', 145); }
+  else if (key === 'check') {
+    S.tab = 'home';
+    if (!myToday()) { if (!draft) draft = svgPhoto('rack', 145); render(); sendPost("Gold's Gym"); }
+  } else S.tab = key;
+  save(); $('#app').scrollTop = 0; render();
+}
 
 function render() {
   const a = document.activeElement;
   const keep = a && a.id && a.tagName === 'INPUT' ? { id: a.id, v: a.value } : null;
+  if (!S.groups[S.group]?.joined && joined().length) S.group = joined()[0][0];
+  const onboarding = S.tab === 'welcome' || S.tab === 'setup';
+  $('#tabs').hidden = onboarding;
+  $('#ptsBox').hidden = onboarding;
   $('#view').innerHTML = VIEWS[S.tab]();
+  renderGuide();
   document.querySelectorAll('.tabs button').forEach(b => b.dataset.tab === S.tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   const n = forMe().length, count = $('#reviewCount');
   count.textContent = n; count.hidden = !n;
@@ -388,7 +466,13 @@ document.addEventListener('click', e => {
   if (b.dataset.tab) { S.tab = b.dataset.tab; save(); $('#app').scrollTop = 0; render(); return; }
   if (b.dataset.group) { S.group = b.dataset.group; save(); render(); return; }
   if (b.dataset.vote) { vote(b.dataset.id, b.dataset.vote === 'yes'); return; }
+  if (b.dataset.step) { goStep(b.dataset.step); return; }
+  if (b.dataset.goal) { S.goal = Number(b.dataset.goal); save(); render(); return; }
+  if (b.dataset.join) { const g = S.groups[b.dataset.join]; g.joined = !g.joined; save(); render(); return; }
   switch (b.dataset.act) {
+    case 'getstarted': S.tab = 'setup'; $('#app').scrollTop = 0; break;
+    case 'start': S.tab = 'home'; $('#app').scrollTop = 0; break;
+    case 'invite': toast('In the real app, this shares an invite link.'); return;
     case 'goal-': S.goal = Math.max(1, S.goal - 1); break;
     case 'goal+': S.goal = Math.min(7, S.goal + 1); break;
     case 'snap': $('#photoInput').click(); return;

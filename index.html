@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0b">
+<title>GymProof</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="logo">Gym<span>Proof</span></div>
+    <span class="pill" id="pointsPill">0 pts</span>
+  </header>
+  <main id="view"></main>
+  <nav class="tabs">
+    <button data-tab="home">Today</button>
+    <button data-tab="review">Review<b id="reviewBadge" class="badge" hidden></b></button>
+    <button data-tab="board">Board</button>
+    <button data-tab="chat">Chat</button>
+  </nav>
+</div>
+<input type="file" id="photoInput" accept="image/*" capture="environment" hidden>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>
